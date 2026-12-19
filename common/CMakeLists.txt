@@ -1,5 +1,6 @@
 add_library(common STATIC
     src/Debug.cpp
+    src/Shader.cpp
 )
 
 project_apply_warnings(common)
