@@ -3,8 +3,12 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+
 #include <glad/glad.h>
-#include <glm/glm.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+
 
 namespace gl_common {
 
@@ -22,14 +26,32 @@ namespace gl_common {
         Shader& operator=(Shader&& other) noexcept;
 
         void bind() const;
+        bool reload();
+
         [[nodiscard]] bool isValid() const noexcept { return m_program != 0; }
         [[nodiscard]] GLuint id() const noexcept { return m_program; }
 
         void setInt(std::string_view name, int value) const;
+        void setFloat(std::string_view name, float value) const;
+        void setVec3(std::string_view name, const glm::vec3& value) const;
         void setMat4(std::string_view name, const glm::mat4& value) const;
 
     private:
+        struct TransparentStringHash {
+            using is_transparent = void;
+            [[nodiscard]] size_t operator()(std::string_view sv) const noexcept {
+                return std::hash<std::string_view>{}(sv);
+            }
+            [[nodiscard]] size_t operator()(const std::string& s) const noexcept {
+                return std::hash<std::string_view>{}(s);
+            }
+        };
+
+        std::filesystem::path m_vertexPath;
+        std::filesystem::path m_fragmentPath;
+
         GLuint m_program = 0;
+        mutable std::unordered_map<std::string, GLint, TransparentStringHash, std::equal_to<>> m_uniformCache;
 
         static GLuint compileStage(GLenum stage, const std::filesystem::path& path);
         [[nodiscard]] GLint uniformLocation(std::string_view name) const;

@@ -5,6 +5,12 @@
 #include <sstream>
 #include <utility>
 #include <vector>
+#include <cassert>
+
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+
 
 namespace {
 
@@ -25,6 +31,34 @@ namespace {
         return buffer.str();
     }
 
+    std::string fetchInfoLog(GLuint handle, bool isProgram) {
+        GLint status = GL_FALSE;
+        GLint logLen = 0;
+
+        if (isProgram) {
+            glGetProgramiv(handle, GL_LINK_STATUS, &status);
+            glGetProgramiv(handle, GL_INFO_LOG_LENGTH, &logLen);
+        }
+        else {
+            glGetShaderiv(handle, GL_COMPILE_STATUS, &status);
+            glGetShaderiv(handle, GL_INFO_LOG_LENGTH, &logLen);
+        }
+
+        if (status == GL_TRUE) {
+            return {};
+        }
+
+        std::vector<char> log(static_cast<size_t>(logLen > 1 ? logLen : 1), '\0');
+        if (isProgram) {
+            glGetProgramInfoLog(handle, logLen, nullptr, log.data());
+        }
+        else {
+            glGetShaderInfoLog(handle, logLen, nullptr, log.data());
+        }
+
+        return std::string(log.data());
+    }
+
 } // namespace
 
 namespace gl_common {
@@ -40,16 +74,10 @@ namespace gl_common {
         glShaderSource(shader, 1, &srcPtr, nullptr);
         glCompileShader(shader);
 
-        GLint ok = 0;
-        glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-        if (ok == GL_FALSE) {
-            GLint logLen = 0;
-            glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLen);
-            std::vector<char> log(static_cast<size_t>(logLen > 1 ? logLen : 1), '\0');
-            glGetShaderInfoLog(shader, logLen, nullptr, log.data());
-
+        const std::string log = fetchInfoLog(shader, false);
+        if (!log.empty()) {
             std::cerr << "[Shader] Compile error in " << path.string()
-                << ":\n" << log.data() << '\n';
+                << ":\n" << log << '\n';
             glDeleteShader(shader);
             return 0;
         }
@@ -59,6 +87,10 @@ namespace gl_common {
 
     Shader::Shader(const std::filesystem::path& vertexPath,
         const std::filesystem::path& fragmentPath) {
+
+        m_vertexPath = vertexPath;
+        m_fragmentPath = fragmentPath;
+
         const GLuint vs = compileStage(GL_VERTEX_SHADER, vertexPath);
         const GLuint fs = compileStage(GL_FRAGMENT_SHADER, fragmentPath);
         if (vs == 0 || fs == 0) {
@@ -77,15 +109,9 @@ namespace gl_common {
         glDeleteShader(vs);
         glDeleteShader(fs);
 
-        GLint ok = 0;
-        glGetProgramiv(program, GL_LINK_STATUS, &ok);
-        if (ok == GL_FALSE) {
-            GLint logLen = 0;
-            glGetProgramiv(program, GL_INFO_LOG_LENGTH, &logLen);
-            std::vector<char> log(static_cast<size_t>(logLen > 1 ? logLen : 1), '\0');
-            glGetProgramInfoLog(program, logLen, nullptr, log.data());
-
-            std::cerr << "[Shader] Link error:\n" << log.data() << '\n';
+        const std::string log = fetchInfoLog(program, true);
+        if (!log.empty()) {
+            std::cerr << "[Shader] Link error:\n" << log << '\n';
             glDeleteProgram(program);
             return;
         }
@@ -100,7 +126,11 @@ namespace gl_common {
     }
 
     Shader::Shader(Shader&& other) noexcept
-        : m_program(std::exchange(other.m_program, 0)) {
+        : m_vertexPath(std::move(other.m_vertexPath))
+        , m_fragmentPath(std::move(other.m_fragmentPath))
+        , m_program(std::exchange(other.m_program, 0))
+        , m_uniformCache(std::move(other.m_uniformCache)) {
+        other.m_uniformCache.clear();
     }
 
     Shader& Shader::operator=(Shader&& other) noexcept {
@@ -108,18 +138,61 @@ namespace gl_common {
             if (m_program != 0) {
                 glDeleteProgram(m_program);
             }
+            m_vertexPath = std::move(other.m_vertexPath);
+            m_fragmentPath = std::move(other.m_fragmentPath);
             m_program = std::exchange(other.m_program, 0);
+            m_uniformCache = std::move(other.m_uniformCache);
+            other.m_uniformCache.clear();
         }
         return *this;
     }
 
+
     void Shader::bind() const {
+        assert(m_program != 0 && "Attempted to bind an invalid Shader program");
+        if (m_program == 0) {
+            return;
+        }
         glUseProgram(m_program);
     }
 
     GLint Shader::uniformLocation(std::string_view name) const {
+        if (m_program == 0) {
+            return -1;
+        }
+
+        if (const auto it = m_uniformCache.find(name); it != m_uniformCache.end()) {
+            return it->second;
+        }
+
         const std::string key(name);
-        return glGetUniformLocation(m_program, key.c_str());
+        const GLint loc = glGetUniformLocation(m_program, key.c_str());
+        m_uniformCache.emplace(std::move(key), loc);
+        return loc;
+    }
+
+    bool Shader::reload() {
+        if (m_vertexPath.empty() || m_fragmentPath.empty()) {
+            std::cerr << "[Shader] Cannot reload: source paths are empty.\n";
+            return false;
+        }
+
+        Shader rebuilt(m_vertexPath, m_fragmentPath);
+        if (!rebuilt.isValid()) {
+            std::cerr << "[Shader] Reload failed; keeping previous program.\n";
+            return false;
+        }
+
+        *this = std::move(rebuilt);
+        return true;
+    }
+
+    void Shader::setFloat(std::string_view name, float value) const {
+        glUniform1f(uniformLocation(name), value);
+    }
+
+    void Shader::setVec3(std::string_view name, const glm::vec3& value) const {
+        glUniform3fv(uniformLocation(name), 1, glm::value_ptr(value));
     }
 
     void Shader::setInt(std::string_view name, int value) const {
@@ -127,7 +200,7 @@ namespace gl_common {
     }
 
     void Shader::setMat4(std::string_view name, const glm::mat4& value) const {
-        glUniformMatrix4fv(uniformLocation(name), 1, GL_FALSE, &value[0][0]);
+        glUniformMatrix4fv(uniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
     }
 
 } // namespace gl_common
