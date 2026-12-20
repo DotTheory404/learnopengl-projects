@@ -1,11 +1,9 @@
 #include "common/Debug.h"
 #include "common/Shader.h"
+#include "common/Texture2D.h"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
 
 #include <filesystem>
 #include <iostream>
@@ -33,7 +31,7 @@ struct StarMesh {
 StarMesh buildStarMesh(float outerRadius, float innerRadius) {
     constexpr int points = 5;
     constexpr int ringCount = points * 2; 
-    constexpr float startAngle = -std::numbers::pi_v<float> / 2.0f;
+    constexpr float startAngle = std::numbers::pi_v<float> / 2.0f;
     constexpr float step = std::numbers::pi_v<float> / static_cast<float>(points);
 
     StarMesh mesh;
@@ -71,63 +69,7 @@ StarMesh buildStarMesh(float outerRadius, float innerRadius) {
         glViewport(0, 0, width, height);
     }
 
-    GLuint loadTexture2D(const std::filesystem::path& path) {
-        if (!std::filesystem::exists(path)) {
-            std::cerr << "[Texture] File not found: " << path.string() << '\n';
-            return 0;
-        }
-
-        stbi_set_flip_vertically_on_load(1);
-
-        int width = 0;
-        int height = 0;
-        int channels = 0;
-        unsigned char* pixels = stbi_load(path.string().c_str(), &width, &height, &channels, 0);
-        if (!pixels) {
-            std::cerr << "[Texture] Failed to decode image: " << path.string() << '\n';
-            return 0;
-        }
-
-        GLenum internalFormat = GL_RGB8;
-        GLenum dataFormat = GL_RGB;
-        if (channels == 1) {
-            internalFormat = GL_R8;
-            dataFormat = GL_RED;
-        }
-        else if (channels == 3) {
-            internalFormat = GL_RGB8;
-            dataFormat = GL_RGB;
-        }
-        else if (channels == 4) {
-            internalFormat = GL_RGBA8;
-            dataFormat = GL_RGBA;
-        }
-        else {
-            std::cerr << "[Texture] Unsupported channel count (" << channels << ") in "
-                << path.string() << '\n';
-            stbi_image_free(pixels);
-            return 0;
-        }
-
-        GLuint texture = 0;
-        glGenTextures(1, &texture);
-        glBindTexture(GL_TEXTURE_2D, texture);
-
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internalFormat),
-            width, height, 0, dataFormat, GL_UNSIGNED_BYTE, pixels);
-        glGenerateMipmap(GL_TEXTURE_2D);
-
-        glBindTexture(GL_TEXTURE_2D, 0);
-        stbi_image_free(pixels);
-        return texture;
-    }
+    
 
 } // namespace
 
@@ -184,8 +126,8 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    const GLuint texture = loadTexture2D(exeDir / "assets" / "test.jpg");
-    if (texture == 0) {
+    const gl_common::Texture2D albedo(exeDir / "assets" / "test.jpg");
+    if (!albedo.isValid()) {
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
@@ -233,8 +175,7 @@ int main(int argc, char* argv[]) {
         glClear(GL_COLOR_BUFFER_BIT);
 
         shader.bind();
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
+        albedo.bind(0);
 
         glBindVertexArray(vao);
         glDrawElements(GL_TRIANGLES,
@@ -250,7 +191,6 @@ int main(int argc, char* argv[]) {
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
     glDeleteBuffers(1, &ebo);
-    glDeleteTextures(1, &texture);
 
     glfwDestroyWindow(window);
     glfwTerminate();
