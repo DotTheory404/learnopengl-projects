@@ -10,6 +10,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
+#include <glm/vec2.hpp>
 
 
 namespace {
@@ -202,5 +203,10 @@ namespace gl_common {
     void Shader::setMat4(std::string_view name, const glm::mat4& value) const {
         glUniformMatrix4fv(uniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
     }
+
+    void Shader::setVec2(std::string_view name, const glm::vec2& value) const {
+        glUniform2f(uniformLocation(name), value.x, value.y);
+    }
+
 
 } // namespace gl_common

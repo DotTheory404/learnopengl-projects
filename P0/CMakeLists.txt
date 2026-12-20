@@ -1,6 +1,7 @@
 add_executable(P0
     src/main.cpp
-    src/StarMesh.cpp)
+    src/StarMesh.cpp 
+    src/GpuMesh.cpp)
 
 project_apply_warnings(P0)
 

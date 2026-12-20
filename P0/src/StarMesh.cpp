@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <numbers>
+#include <glm/gtc/constants.hpp>
 
 namespace p0 {
 
@@ -40,5 +41,36 @@ namespace p0 {
 
         return mesh;
     }
+
+    StarMesh buildCircleMesh(float radius, int segments) {
+        StarMesh mesh;
+        mesh.vertices.reserve(static_cast<size_t>(segments) + 2);
+        mesh.indices.reserve(static_cast<size_t>(segments) * 3);
+
+        mesh.vertices.push_back({ 0.0f, 0.0f, 0.5f, 0.5f });
+
+        constexpr float twoPi = 2.0f * std::numbers::pi_v<float>;
+        for (int i = 0; i <= segments; ++i) {
+            const float angle = (twoPi * static_cast<float>(i)) / static_cast<float>(segments);
+            const float cosA = std::cos(angle);
+            const float sinA = std::sin(angle);
+
+            mesh.vertices.push_back({
+                cosA * radius,
+                sinA * radius,
+                (cosA + 1.0f) * 0.5f,
+                (sinA + 1.0f) * 0.5f
+                });
+        }
+
+        for (int i = 1; i <= segments; ++i) {
+            mesh.indices.push_back(0);
+            mesh.indices.push_back(static_cast<unsigned int>(i));
+            mesh.indices.push_back(static_cast<unsigned int>(i + 1));
+        }
+
+        return mesh;
+    }
+
 
 } // namespace p0

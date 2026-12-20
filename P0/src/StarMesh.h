@@ -17,5 +17,6 @@ namespace p0 {
     };
 
     StarMesh buildStarMesh(float outerRadius, float innerRadius);
+    StarMesh buildCircleMesh(float radius, int segments = 48);
 
 } // namespace p0
