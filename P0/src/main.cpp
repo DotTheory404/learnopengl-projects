@@ -1,6 +1,7 @@
 #include "common/Debug.h"
 #include "common/Shader.h"
 #include "common/Texture2D.h"
+#include "StarMesh.h"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -8,70 +9,16 @@
 #include <filesystem>
 #include <iostream>
 
-#include <cmath>
-#include <numbers>
 #include <vector>
 
 #include <cstddef>
 
 namespace {
 
-struct Vertex2D {
-    float x;
-    float y;
-    float u;
-    float v;
-};
-
-struct StarMesh {
-    std::vector<Vertex2D> vertices;
-    std::vector<unsigned int> indices;
-};
-
-StarMesh buildStarMesh(float outerRadius, float innerRadius) {
-    constexpr int points = 5;
-    constexpr int ringCount = points * 2; 
-    constexpr float startAngle = std::numbers::pi_v<float> / 2.0f;
-    constexpr float step = std::numbers::pi_v<float> / static_cast<float>(points);
-
-    StarMesh mesh;
-    mesh.vertices.reserve(1 + ringCount);
-    mesh.indices.reserve(ringCount * 3);
-
-    mesh.vertices.push_back({ 0.0f, 0.0f, 0.5f, 0.5f });
-
-    for (int i = 0; i < ringCount; ++i) {
-        const float angle = startAngle + step * static_cast<float>(i);
-        const float r = (i % 2 == 0) ? outerRadius : innerRadius;
-        const float x = r * std::cos(angle);
-        const float y = r * std::sin(angle);
-
-        const float u = 0.5f + 0.5f * x;
-        const float v = 0.5f + 0.5f * y;
-
-        mesh.vertices.push_back({ x, y, u, v });
-    }
-
-    for (int i = 0; i < ringCount; ++i) {
-        const unsigned int curr = static_cast<unsigned int>(1 + i);
-        const unsigned int next = static_cast<unsigned int>(1 + ((i + 1) % ringCount));
-
-        mesh.indices.push_back(0);
-        mesh.indices.push_back(next);
-        mesh.indices.push_back(curr);
-    }
-
-    return mesh;
-}
-
-
     void framebufferSizeCallback(GLFWwindow*, int width, int height) {
         glViewport(0, 0, width, height);
     }
-
-    
-
-} // namespace
+} 
 
 int main(int argc, char* argv[]) {
 
@@ -133,7 +80,7 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    const StarMesh star = buildStarMesh(0.72f, 0.30f);
+    const p0::StarMesh star = p0::buildStarMesh(0.72f, 0.30f);
 
     GLuint vao = 0, vbo = 0, ebo = 0;
     glGenVertexArrays(1, &vao);
@@ -144,7 +91,7 @@ int main(int argc, char* argv[]) {
 
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(star.vertices.size() * sizeof(Vertex2D)),
+        static_cast<GLsizeiptr>(star.vertices.size() * sizeof(p0::Vertex2D)),
         star.vertices.data(),
         GL_STATIC_DRAW);
 
@@ -154,11 +101,11 @@ int main(int argc, char* argv[]) {
         star.indices.data(),
         GL_STATIC_DRAW);
 
-    constexpr GLsizei stride = sizeof(Vertex2D);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex2D, x)));
+    constexpr GLsizei stride = sizeof(p0::Vertex2D);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(p0::Vertex2D, x)));
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex2D, u)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(p0::Vertex2D, u)));
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);

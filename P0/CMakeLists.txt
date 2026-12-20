@@ -1,6 +1,6 @@
 add_executable(P0
     src/main.cpp
-)
+    src/StarMesh.cpp)
 
 project_apply_warnings(P0)
 
