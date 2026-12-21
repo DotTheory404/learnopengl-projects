@@ -38,7 +38,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glm)
 
-add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/src/glad.c")
+add_library(glad STATIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/src/glad.c" )
 target_include_directories(glad PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include")
 
 add_library(stb INTERFACE)
@@ -46,3 +46,4 @@ target_include_directories(stb INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/third_part
 
 add_subdirectory(common)
 add_subdirectory(P0)
+add_subdirectory(P1)

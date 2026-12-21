@@ -2,7 +2,8 @@ add_library(common STATIC
     src/Debug.cpp
     src/Shader.cpp
     src/Texture2D.cpp
-    src/GlfwContext.cpp)
+    src/GlfwContext.cpp 
+    src/Camera.cpp)
 
 project_apply_warnings(common)
 
