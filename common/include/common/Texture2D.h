@@ -8,7 +8,7 @@ namespace gl_common {
     class Texture2D {
     public:
         Texture2D() = default;
-        explicit Texture2D(const std::filesystem::path& path, bool flipVertically = true);
+        explicit Texture2D(const std::filesystem::path& path, bool flipVertically = true, bool srgb = true);
         ~Texture2D();
 
         Texture2D(const Texture2D&) = delete;

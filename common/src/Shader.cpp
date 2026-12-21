@@ -130,8 +130,10 @@ namespace gl_common {
         : m_vertexPath(std::move(other.m_vertexPath))
         , m_fragmentPath(std::move(other.m_fragmentPath))
         , m_program(std::exchange(other.m_program, 0))
-        , m_uniformCache(std::move(other.m_uniformCache)) {
+        , m_uniformCache(std::move(other.m_uniformCache))
+        , m_warnedUniforms(std::move(other.m_warnedUniforms)) {
         other.m_uniformCache.clear();
+        other.m_warnedUniforms.clear();
     }
 
     Shader& Shader::operator=(Shader&& other) noexcept {
@@ -143,6 +145,8 @@ namespace gl_common {
             m_fragmentPath = std::move(other.m_fragmentPath);
             m_program = std::exchange(other.m_program, 0);
             m_uniformCache = std::move(other.m_uniformCache);
+            m_warnedUniforms = std::move(other.m_warnedUniforms);
+            other.m_warnedUniforms.clear();
             other.m_uniformCache.clear();
         }
         return *this;
@@ -162,13 +166,17 @@ namespace gl_common {
             return -1;
         }
 
-        if (const auto it = m_uniformCache.find(name); it != m_uniformCache.end()) {
+        const std::string key(name);
+        if (const auto it = m_uniformCache.find(key); it != m_uniformCache.end()) {
             return it->second;
         }
 
-        const std::string key(name);
         const GLint loc = glGetUniformLocation(m_program, key.c_str());
-        m_uniformCache.emplace(std::move(key), loc);
+        m_uniformCache.emplace(key, loc);
+
+        if (loc == -1 && m_warnedUniforms.insert(key).second) {
+            std::cerr << "[Shader] Warning: uniform '" << key << "' not found or inactive\n";
+        }
         return loc;
     }
 
@@ -189,23 +197,38 @@ namespace gl_common {
     }
 
     void Shader::setFloat(std::string_view name, float value) const {
-        glUniform1f(uniformLocation(name), value);
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniform1f(m_program, loc, value);
+        }
     }
 
     void Shader::setVec3(std::string_view name, const glm::vec3& value) const {
-        glUniform3fv(uniformLocation(name), 1, glm::value_ptr(value));
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniform3fv(m_program, loc, 1, glm::value_ptr(value));
+        }
     }
 
     void Shader::setInt(std::string_view name, int value) const {
-        glUniform1i(uniformLocation(name), value);
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniform1i(m_program, loc, value);
+        }
     }
 
     void Shader::setMat4(std::string_view name, const glm::mat4& value) const {
-        glUniformMatrix4fv(uniformLocation(name), 1, GL_FALSE, glm::value_ptr(value));
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniformMatrix4fv(m_program, loc, 1, GL_FALSE, glm::value_ptr(value));
+        }
     }
 
     void Shader::setVec2(std::string_view name, const glm::vec2& value) const {
-        glUniform2f(uniformLocation(name), value.x, value.y);
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniform2f(m_program, loc, value.x, value.y);
+        }
     }
 
 

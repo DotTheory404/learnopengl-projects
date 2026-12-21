@@ -4,11 +4,12 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <glad/glad.h>
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
-#include <glm/vec2.hpp >
+#include <glm/vec2.hpp>
 
 
 namespace gl_common {
@@ -52,6 +53,7 @@ namespace gl_common {
 
         std::filesystem::path m_vertexPath;
         std::filesystem::path m_fragmentPath;
+        mutable std::unordered_set<std::string> m_warnedUniforms;
 
         GLuint m_program = 0;
         mutable std::unordered_map<std::string, GLint, TransparentStringHash, std::equal_to<>> m_uniformCache;

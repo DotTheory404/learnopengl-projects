@@ -9,7 +9,7 @@
 
 namespace gl_common {
 
-    Texture2D::Texture2D(const std::filesystem::path& path, bool flipVertically) {
+    Texture2D::Texture2D(const std::filesystem::path& path, bool flipVertically, bool srgb) {
         if (!std::filesystem::exists(path)) {
             std::cerr << "[Texture] File not found: " << path.string() << '\n';
             return;
@@ -33,11 +33,11 @@ namespace gl_common {
             dataFormat = GL_RED;
         }
         else if (channels == 3) {
-            internalFormat = GL_RGB8;
+            internalFormat = (srgb) ? GL_SRGB8 : GL_RGB8;
             dataFormat = GL_RGB;
         }
         else if (channels == 4) {
-            internalFormat = GL_RGBA8;
+            internalFormat = (srgb) ? GL_SRGB8_ALPHA8 : GL_RGBA8;
             dataFormat = GL_RGBA;
         }
         else {

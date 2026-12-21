@@ -35,8 +35,8 @@ namespace p0 {
             const unsigned int next = static_cast<unsigned int>(1 + ((i + 1) % ringCount));
 
             mesh.indices.push_back(0);
-            mesh.indices.push_back(next);
             mesh.indices.push_back(curr);
+            mesh.indices.push_back(next);
         }
 
         return mesh;

@@ -1,6 +1,8 @@
 #include "common/Debug.h"
+#include "common/GlfwContext.h"
 #include "common/Shader.h"
 #include "common/Texture2D.h"
+
 #include "StarMesh.h"
 #include "GpuMesh.h"
 
@@ -18,38 +20,23 @@ namespace {
     void framebufferSizeCallback(GLFWwindow*, int width, int height) {
         glViewport(0, 0, width, height);
     }
-}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
-    
-    if (!glfwInit()) {
-        std::cerr << "Failed to initialize GLFW\n";
-        return -1;
-    }
-
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 #ifndef NDEBUG
-    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
+    constexpr bool kDebugContext = true;
+#else
+    constexpr bool kDebugContext = false;
 #endif
 
-    GLFWwindow* window = glfwCreateWindow(720, 720, "P0 - Scene Composition", nullptr, nullptr);
-    if (!window) {
-        std::cerr << "Failed to create GLFW window\n";
-        glfwTerminate();
+    gl_common::GlfwContext glfw(720, 720, "P0 - Scene Composition", kDebugContext);
+    if (!glfw.isValid()) {
         return -1;
     }
 
-    glfwMakeContextCurrent(window);
+    GLFWwindow* window = glfw.window();
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
-
-    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
-        std::cerr << "Failed to initialize GLAD\n";
-        glfwDestroyWindow(window);
-        glfwTerminate();
-        return -1;
-    }
 
 #ifndef NDEBUG
     gl_common::initOpenGLDebug({
@@ -68,15 +55,15 @@ int main(int argc, char* argv[]) {
 
         gl_common::Shader shader(exeDir / "shaders" / "quad.vert", exeDir / "shaders" / "quad.frag");
         if (!shader.isValid()) {
-            glfwDestroyWindow(window);
-            glfwTerminate();
             return -1;
         }
 
-        const gl_common::Texture2D albedo(exeDir / "assets" / "test.jpg");
+        const gl_common::Texture2D albedo(
+            exeDir / "assets" / "test.jpg",
+            /*flipVertically=*/true,
+            /*srgb=*/true
+        );
         if (!albedo.isValid()) {
-            glfwDestroyWindow(window);
-            glfwTerminate();
             return -1;
         }
 
@@ -95,10 +82,21 @@ int main(int argc, char* argv[]) {
                 gpu.draw();
             };
 
+        bool prevRPressed = false;
+
         while (!glfwWindowShouldClose(window)) {
             if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
+
+            const bool rPressed = (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS);
+            if (rPressed && !prevRPressed) {
+                if (shader.reload()) {
+                    shader.bind();
+                    shader.setInt("uAlbedo", 0);
+                }
+            }
+            prevRPressed = rPressed;
 
             glClearColor(0.12f, 0.14f, 0.18f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -129,7 +127,6 @@ int main(int argc, char* argv[]) {
             glfwPollEvents();
         }
     }
-    glfwDestroyWindow(window);
-    glfwTerminate();
+
     return 0;
 }
