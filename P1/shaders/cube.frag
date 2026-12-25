@@ -1,18 +1,25 @@
 #version 460 core
 
 in vec2 vTexCoord;
+in vec3 vWorldPos;
 in float vViewDist;
 
 uniform sampler2D uAlbedo;
 uniform vec3 uTint;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uFogStart;
 
 out vec4 FragColor;
 
 void main() {
-    vec3 texColor = texture(uAlbedo, vTexCoord).rgb * uTint;
+    vec3 albedo = texture(uAlbedo, vTexCoord).rgb * uTint;
+    float dist = max(vViewDist - uFogStart, 0.0);
 
-    float fogFactor = clamp((vViewDist - 8.0) / (28.0 - 8.0), 0.0, 1.0);
-    vec3 fogColor = vec3(0.14, 0.18, 0.24);
+    float heightFactor = clamp(1.0 - vWorldPos.y * 0.12, 0.35, 1.35);
 
-    FragColor = vec4(mix(texColor, fogColor, fogFactor), 1.0);
+    float transmittance = exp(-uFogDensity * heightFactor * dist);
+
+    vec3 finalColor = mix(uFogColor, albedo, transmittance);
+    FragColor = vec4(finalColor, 1.0);
 }

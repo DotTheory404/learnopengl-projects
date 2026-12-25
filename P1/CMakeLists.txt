@@ -1,7 +1,9 @@
 add_executable(P1
     src/main.cpp
     src/CubeMesh.cpp 
-    src/GpuMesh3D.cpp)
+    src/GpuMesh3D.cpp 
+    src/InputRig.cpp 
+    src/HouseScene.cpp)
 
 project_apply_warnings(P1)
 

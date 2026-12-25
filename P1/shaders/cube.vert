@@ -8,12 +8,15 @@ uniform mat4 uView;
 uniform mat4 uProjection;
 
 out vec2 vTexCoord;
+out vec3 vWorldPos;
 out float vViewDist;
 
 void main() {
     vec4 worldPos = uModel * vec4(aPos, 1.0);
     vec4 viewPos  = uView * worldPos;
-    vViewDist     = length(viewPos.xyz);
-    vTexCoord     = aTexCoord;
-    gl_Position   = uProjection * viewPos;
+
+    vWorldPos   = worldPos.xyz;
+    vViewDist   = length(viewPos.xyz);
+    vTexCoord   = aTexCoord;
+    gl_Position = uProjection * viewPos;
 }
