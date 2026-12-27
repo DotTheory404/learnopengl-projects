@@ -9,6 +9,7 @@
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 #include <glm/vec3.hpp>
 #include <glm/vec2.hpp>
 
@@ -210,6 +211,13 @@ namespace gl_common {
         }
     }
 
+    void Shader::setVec4(std::string_view name, const glm::vec4& value) const {
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniform4fv(m_program, loc, 1, glm::value_ptr(value));
+        }
+    }
+
     void Shader::setInt(std::string_view name, int value) const {
         const GLint loc = uniformLocation(name);
         if (loc != -1) {
@@ -221,6 +229,13 @@ namespace gl_common {
         const GLint loc = uniformLocation(name);
         if (loc != -1) {
             glProgramUniformMatrix4fv(m_program, loc, 1, GL_FALSE, glm::value_ptr(value));
+        }
+    }
+
+    void Shader::setMat3(std::string_view name, const glm::mat3& value) const {
+        const GLint loc = uniformLocation(name);
+        if (loc != -1) {
+            glProgramUniformMatrix3fv(m_program, loc, 1, GL_FALSE, glm::value_ptr(value));
         }
     }
 

@@ -8,7 +8,7 @@ namespace p1 {
 
     struct HouseBlockInstance {
         glm::mat4 model{ 1.0f };
-        glm::vec3 tint{ 1.0f };
+        glm::vec4 tint{ 1.0f, 1.0f, 1.0f, 1.0f };
     };
 
     struct HouseLayoutConfig {

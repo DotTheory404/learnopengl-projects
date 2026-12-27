@@ -8,6 +8,7 @@
 
 #include <glad/glad.h>
 #include <glm/mat4x4.hpp>
+#include <glm/vec4.hpp>
 #include <glm/vec3.hpp>
 #include <glm/vec2.hpp>
 
@@ -36,7 +37,9 @@ namespace gl_common {
         void setInt(std::string_view name, int value) const;
         void setFloat(std::string_view name, float value) const;
         void setVec3(std::string_view name, const glm::vec3& value) const;
+        void setVec4(std::string_view name, const glm::vec4& value) const;
         void setMat4(std::string_view name, const glm::mat4& value) const;
+        void setMat3(std::string_view name, const glm::mat3& value) const;
         void setVec2(std::string_view name, const glm::vec2& value) const;
 
 

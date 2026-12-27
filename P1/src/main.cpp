@@ -59,6 +59,12 @@ int main(int argc, char* argv[]) {
 
     {
         glEnable(GL_DEPTH_TEST);
+        glEnable(GL_CULL_FACE);
+        //glEnable(GL_FRAMEBUFFER_SRGB);
+        //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
 
         const std::filesystem::path exeDir =
             (argc > 0) ? std::filesystem::absolute(argv[0]).parent_path()
@@ -83,11 +89,12 @@ int main(int argc, char* argv[]) {
             return -1;
         }
 
-        gl_common::Camera camera({ -3.0f, 15.0f, 36.0f }, -90.0f, -22.0f, 60.0f);
+        gl_common::Camera camera({ -9.0f, 10.0f, 20.0f }, -70.0f, -22.0f, 60.0f);
         p1::InputRig inputRig(camera, { .moveSpeed = 6.0f, .mouseSensitivity = 0.12f, .maxDeltaSeconds = 0.05f });
         inputRig.attach(window);
 
-        constexpr glm::vec3 kFogColor{ 0.094f, 0.027f, 0.231f };
+        //constexpr glm::vec3 kFogColor{ 0.094f, 0.027f, 0.231f };
+        constexpr glm::vec3 kFogColor{ 0.0f, 0.0f, 0.0f };
         constexpr float kFogStart = 4.0f;
         constexpr float kFogDensity = 0.055f;
 
@@ -100,13 +107,21 @@ int main(int argc, char* argv[]) {
             };
 
         const p1::HouseLayoutConfig houseConfig{
-.gridSize = 13,
-.cubeSize = 1.0f,
-.gap = 0.06f,
-.spinAmplitude = 0.06f
+            .gridSize = 13,
+            .cubeSize = 1.0f,
+            .gap = 0.06f,
+            .spinAmplitude = 0.06f
         };
 
         bindStaticUniforms();
+
+        auto houseBlocks = p1::buildHouseInstances(
+            houseConfig,
+            0.0f
+        );
+
+        double titleTimer = 0.0;
+        int framesSinceTitleUpdate = 0;
 
         while (!glfwWindowShouldClose(window)) {
             const double currentTimeSeconds = glfwGetTime();
@@ -142,24 +157,24 @@ int main(int argc, char* argv[]) {
             shader.setMat4("uView", view);
             shader.setMat4("uProjection", projection);
 
-            constexpr int kGridCount = 5;
-            constexpr float kCellSpacing = 1.2f;
-            constexpr float kGridCenterOffset = 2.0f;
+            const float elapsed = static_cast<float>(currentTimeSeconds);
+            houseBlocks = p1::buildHouseInstances(houseConfig, elapsed);
 
-            for (int gridZ = 0; gridZ < kGridCount; ++gridZ) {
+           for (const auto& block : houseBlocks) {
+              shader.setMat4("uModel", block.model);
+              shader.setVec4("uTint", block.tint);
+              cubeGpu.draw();
+           }
 
-                const auto houseBlocks = p1::buildHouseInstances(
-                    houseConfig,
-                    static_cast<float>(currentTimeSeconds)
-                );
+           titleTimer += currentTimeSeconds;
+           ++framesSinceTitleUpdate;
+           if (framesSinceTitleUpdate >= 30) {
+               const double avgMs = (1000.0 / 30.0); 
+               const std::string title = "P1 - " + std::to_string(avgMs) + " ms";
+               glfwSetWindowTitle(window, title.c_str());
+               framesSinceTitleUpdate = 0;
+           }
 
-                for (const auto& block : houseBlocks) {
-                    shader.setMat4("uModel", block.model);
-                    shader.setVec3("uTint", block.tint);
-                    cubeGpu.draw();
-                }
-
-            }
 
             glfwSwapBuffers(window);
             glfwPollEvents();
