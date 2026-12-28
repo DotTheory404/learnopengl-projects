@@ -14,6 +14,7 @@ namespace p2a {
 
     struct DrawItem {
         glm::mat4 model{ 1.0f };
+        glm::mat3 normalMatrix{ 1.0f };
         Material material{};
         MeshKind mesh = MeshKind::Cube;
     };
@@ -49,6 +50,7 @@ namespace p2a {
 
         void appendSection(float z);
         void updateSectionTransforms(Section& section);
+        void setItemTransform(p2a::DrawItem& item, const glm::mat4& model);
 
         CorridorConfig m_config{};
         std::vector<Section> m_sections;

@@ -25,7 +25,28 @@ namespace {
         shader.setFloat("uMaterial.shininess", m.shininess);
     }
 
+    void applyLightingPreset(p2a::LightRig& lights, int preset) {
+        switch (preset) {
+        case 1: // DirLight only
+            for (auto& p : lights.pointLights) p.enabled = false;
+            lights.spotLight.enabled = false;
+            break;
+        case 2: // PointLights only
+            lights.dirLight.enabled = false;
+            lights.spotLight.enabled = false;
+            break;
+        case 3: // SpotLight only
+            lights.dirLight.enabled = false;
+            for (auto& p : lights.pointLights) p.enabled = false;
+            break;
+        case 0: // Combo (default)
+        default:
+            break;
+        }
+    }
+
 } // namespace
+
 
 int main(int argc, char* argv[]) {
 #ifndef NDEBUG
@@ -33,8 +54,8 @@ int main(int argc, char* argv[]) {
 #else
     constexpr bool kDebugContext = false;
 #endif
-
-    gl_common::GlfwContext glfw(580, 920, "P2.a - Corridor Lighting Sandbox", kDebugContext);
+    glfwWindowHint(GLFW_SAMPLES, 4);
+    gl_common::GlfwContext glfw(1280, 920, "P2.a - Corridor Lighting Sandbox", kDebugContext);
     if (!glfw.isValid()) {
         return -1;
     }
@@ -52,6 +73,8 @@ int main(int argc, char* argv[]) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glEnable(GL_FRAMEBUFFER_SRGB);
+    glEnable(GL_MULTISAMPLE);
+    //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     const std::filesystem::path exeDir =
         (argc > 0) ? std::filesystem::absolute(argv[0]).parent_path()
@@ -100,15 +123,11 @@ int main(int argc, char* argv[]) {
 
     bool autoMove = false;
     bool showLightMarkers = false;
-    int debugMode = 0;      // 0 = lit, 1 = normals, 2 = grayscale
-    int lightingPreset = 0; // 0 = combo, 1 = dir, 2 = points, 3 = spot
+
     const float autoSpeed = 3.5f;
 
     while (!glfwWindowShouldClose(window)) {
         const auto actions = inputRig.update(window, glfwGetTime());
-
-        debugMode = actions.debugMode;
-        lightingPreset = actions.lightingPreset;
 
         if (actions.toggleAutoMove) {
             autoMove = !autoMove;
@@ -140,19 +159,7 @@ int main(int argc, char* argv[]) {
         p2a::LightRig frameLights = lights;
         frameLights.spotLight.position = camera.position();
         frameLights.spotLight.direction = camera.front();
-
-        if (lightingPreset == 1) {
-            for (auto& p : frameLights.pointLights) p.enabled = false;
-            frameLights.spotLight.enabled = false;
-        }
-        else if (lightingPreset == 2) {
-            frameLights.dirLight.enabled = false;
-            frameLights.spotLight.enabled = false;
-        }
-        else if (lightingPreset == 3) {
-            frameLights.dirLight.enabled = false;
-            for (auto& p : frameLights.pointLights) p.enabled = false;
-        }
+        applyLightingPreset(frameLights, actions.lightingPreset);
 
         glClearColor(frameLights.fog.color.r, frameLights.fog.color.g, frameLights.fog.color.b, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -164,13 +171,12 @@ int main(int argc, char* argv[]) {
         litShader.bind();
         litShader.setMat4("uView", view);
         litShader.setMat4("uProjection", proj);
-        litShader.setInt("uDebugMode", debugMode);
+        litShader.setInt("uDebugMode", actions.debugMode);
         p2a::applyLightingUniforms(litShader, frameLights, camera.position());
 
         for (const auto& item : corridor.items()) {
-            const glm::mat3 normalMat = glm::transpose(glm::inverse(glm::mat3(item.model)));
             litShader.setMat4("uModel", item.model);
-            litShader.setMat3("uNormalMatrix", normalMat);
+            litShader.setMat3("uNormalMatrix", item.normalMatrix);
             bindMaterial(litShader, item.material);
 
             if (item.mesh == p2a::MeshKind::Sphere) {

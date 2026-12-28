@@ -35,7 +35,8 @@ namespace p2a {
                 .shininess = 128.0f
             };
             const float centerZ = -0.5f * static_cast<float>(count - 1) * m_config.sectionSpacing;
-            sphere.model = glm::translate(glm::mat4(1.0f), { 0.0f, 1.8f, centerZ });
+            const glm::mat4 sphereModel = glm::translate(glm::mat4(1.0f), { 0.0f, 1.8f, centerZ });
+            setItemTransform(sphere, sphereModel);
             m_items.push_back(sphere);
         }
     }
@@ -88,22 +89,22 @@ namespace p2a {
         // left
         glm::mat4 leftM = glm::translate(glm::mat4(1.0f), { -w, h * 0.5f, z });
         leftM = glm::scale(leftM, { t, h, t });
-        m_items[section.startIndex + 0].model = leftM;
+        setItemTransform(m_items[section.startIndex + 0], leftM);
 
         // right
         glm::mat4 rightM = glm::translate(glm::mat4(1.0f), { w, h * 0.5f, z });
         rightM = glm::scale(rightM, { t, h, t });
-        m_items[section.startIndex + 1].model = rightM;
+        setItemTransform(m_items[section.startIndex + 1], rightM);
 
         // up
         glm::mat4 beamM = glm::translate(glm::mat4(1.0f), { 0.0f, h + bh * 0.5f, z });
         beamM = glm::scale(beamM, { w * 2.0f + t, bh, t });
-        m_items[section.startIndex + 2].model = beamM;
+        setItemTransform(m_items[section.startIndex + 2], beamM);
 
         // floor
         glm::mat4 floorM = glm::translate(glm::mat4(1.0f), { 0.0f, -ft * 0.5f, z });
         floorM = glm::scale(floorM, { w * 2.0f + t * 2.0f, ft, m_config.sectionSpacing + 0.05f });
-        m_items[section.startIndex + 3].model = floorM;
+        setItemTransform(m_items[section.startIndex + 3], floorM);
     }
 
     void CorridorScene::recycleBehindCamera(float cameraZ, float recycleMargin) {
@@ -124,6 +125,11 @@ namespace p2a {
             }
         }
         m_farthestZ = minZ;
+    }
+
+    void CorridorScene::setItemTransform(DrawItem& item, const glm::mat4& model) {
+        item.model = model;
+        item.normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
     }
 
 } // namespace p2a
